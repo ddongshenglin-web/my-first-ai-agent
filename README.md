@@ -1,18 +1,98 @@
-# My AI Agent
+My First AI Agent — 个人 AI 智能助手
 
-A mobile-friendly public AI chat website powered by the OpenAI API.
+让 AI 成为你的学习伙伴、创意助手和效率工具。
 
-## Run locally / in Codespaces
+项目地址："GitHub" (https://github.com/ddongshenglin-web/my-first-ai-agent)
 
-```bash
-python -m pip install -r requirements.txt
-uvicorn app:app --host 0.0.0.0 --port 8000
-```
+在线体验："My AI Agent" (https://my-first-ai-agent-ij6b.onrender.com)
 
-Set `OPENAI_API_KEY` as an environment variable or Codespaces secret. Never put the real key in frontend files or commit it to Git.
+一、项目简介
 
-## Deploy
+My First AI Agent 是一个基于 Python 和 OpenAI API 开发的个人 AI 智能助手项目。
 
-This repository includes `render.yaml` for Render. Create a new Web Service from this repository, then add `OPENAI_API_KEY` in the service's Environment settings. Keep the repository private if desired.
+项目从零开始搭建，采用前后端结合的方式，将大语言模型能力接入网页应用，为用户提供简单、直观的 AI 对话体验。
 
-The starter includes basic per-IP rate limiting. For a public production service, add stronger abuse protection, authentication or CAPTCHA, persistent rate limiting, and usage/budget alerts before sharing widely.
+用户无需安装额外软件，只需要打开网站，就可以与 AI 进行交流，获取知识解答、学习建议、创意灵感以及编程辅助。
+
+项目采用类似 ChatGPT 的交互设计，并针对手机端进行了适配，支持通过浏览器访问。
+
+二、核心功能
+
+1. AI 智能对话
+
+接入 OpenAI API，实现自然语言交互，帮助用户解答问题、整理信息和分析思路。
+
+2. 连续对话
+
+支持将近期聊天记录传递给 AI，使其能够结合上下文理解用户的问题。
+
+3. AI 学习辅助
+
+提供 AI 学习计划、知识解释和学习方向规划等辅助功能。
+
+4. 创业创意分析
+
+帮助用户梳理创业想法，分析产品需求和项目思路。
+
+5. Python 编程辅助
+
+为编程初学者提供基础知识解释和代码示例。
+
+6. 多设备网页访问
+
+采用响应式网页设计，支持手机、平板和电脑访问。
+
+三、技术架构
+
+技术| 主要用途
+Python| 后端开发
+FastAPI| 构建 Web API 服务
+OpenAI API| 提供 AI 模型能力
+HTML| 网页结构
+CSS| 网页样式与移动端适配
+JavaScript| 前端交互与消息处理
+Uvicorn| 运行后端服务
+Render| 云端部署与网站托管
+GitHub| 项目代码管理
+
+四、项目运行流程
+
+1. 用户通过浏览器打开 AI 网站。
+2. 在聊天输入框中输入问题。
+3. 前端将消息发送给 FastAPI 后端。
+4. 后端调用 OpenAI API。
+5. AI 模型生成回答。
+6. 后端将回答返回网页。
+7. 用户在聊天界面查看结果。
+
+五、项目安全设计
+
+- 使用环境变量保存 OpenAI API Key。
+- 不在网页前端公开 API 密钥。
+- 对单个 IP 设置基础请求频率限制。
+- 对部分 API 异常进行友好提示。
+
+六、未来发展规划
+
+本项目目前以 AI 智能对话为核心，未来计划逐步增加：
+
+- 长期记忆：保存用户授权保留的信息。
+- 联网搜索：获取和整理最新网络信息。
+- 工具调用：让 AI 使用外部工具完成任务。
+- 多任务执行：支持复杂任务拆解与执行。
+- 个性化助手：根据用户需求定制 AI 助手。
+- 多 Agent 协作：探索多个智能体之间的任务分工。
+
+以上属于未来开发方向，并非当前已经全部实现的功能。
+
+七、项目愿景
+
+My First AI Agent 不仅是一次 AI API 接入实践，也是一次从零开始学习人工智能应用开发的探索。
+
+希望通过持续开发，让这个项目从基础的 AI 聊天助手逐步成长为具备记忆、工具调用和任务执行能力的个人智能体。
+
+从一个简单的 AI 对话窗口开始，探索个人 AI Agent 的更多可能性。
+
+---
+
+项目状态： 已完成基础 AI 网页应用搭建与云端部署，持续迭代开发中。
