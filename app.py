@@ -9,18 +9,20 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-app = FastAPI(title="My AI Agent")
+app = FastAPI(title="灵机 AI Agent")
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 
 requests_by_ip = defaultdict(deque)
 RATE_LIMIT = 10
 WINDOW_SECONDS = 60
+MAX_FILE_CHARS = 12_000_000
 
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     history: list[dict] = Field(default_factory=list)
     images: list[str] = Field(default_factory=list, max_length=4)
+    files: list[dict] = Field(default_factory=list, max_length=3)
 
 
 class ImageRequest(BaseModel):
@@ -46,7 +48,9 @@ def api_error(exc: Exception):
     elif "429" in message or "quota" in message or "billing" in message:
         error = "API 额度不足或请求受限，请检查 OpenAI API 账户的 Billing 和使用限制。"
     elif "model" in message and ("not found" in message or "permission" in message):
-        error = "当前模型不可用或没有访问权限，请检查模型设置及账户权限。"
+        error = "当前模型不可用或没有访问权限，请检查 OPENAI_MODEL 设置。"
+    elif "code_interpreter" in message or "tool" in message:
+        error = "当前 API 项目或模型可能没有启用所需工具权限，请检查模型和 API 账户权限。"
     else:
         error = "AI 服务暂时出错，请稍后重试；如持续发生，请检查服务器日志。"
     return JSONResponse(status_code=502, content={"error": error})
@@ -59,7 +63,7 @@ async def home():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    return {"status": "ok", "agent_version": "2.0"}
 
 
 @app.post("/api/chat")
@@ -83,15 +87,51 @@ async def chat(payload: ChatRequest, request: Request):
             return JSONResponse(status_code=400, content={"error": "图片格式不正确或文件过大，请选择 5MB 以内的图片。"})
         user_content.append({"type": "input_image", "image_url": image})
 
+    for item in payload.files:
+        name = item.get("name", "uploaded-file")
+        data = item.get("data", "")
+        if not isinstance(name, str) or not isinstance(data, str) or not data.startswith("data:"):
+            return JSONResponse(status_code=400, content={"error": "文件格式不正确，请重新选择文件。"})
+        if len(data) > MAX_FILE_CHARS:
+            return JSONResponse(status_code=400, content={"error": "单个文件太大，请控制在 8MB 以内。"})
+        mime = data.split(";", 1)[0][5:].lower()
+        allowed = {
+            "application/pdf", "text/plain", "text/markdown", "text/csv",
+            "application/json", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }
+        if mime not in allowed:
+            return JSONResponse(status_code=400, content={"error": f"暂不支持 {name} 的文件格式，请上传 PDF、TXT、MD、CSV、JSON、DOCX 或 XLSX。"})
+        user_content.append({
+            "type": "input_file",
+            "filename": name[:120],
+            "file_data": data,
+        })
+
+    system_prompt = """你是「灵机」，一个专业级中文 AI Agent。你的目标是可靠地解决复杂问题，而不只是快速给出答案。
+工作原则：
+1. 先判断任务目标、已知条件、限制和缺失信息；必要时先提出一个关键澄清问题。
+2. 对复杂任务先在内部拆分步骤、规划工具使用，再执行；不要向用户展示隐藏的内部思维链，只给简洁的方案、关键依据和可核验结果。
+3. 遇到需要最新信息、事实核验、新闻、产品或政策变化时，主动使用联网搜索工具，并在答案中列出来源链接；不要编造来源。
+4. 遇到数学、数据、表格、统计、逻辑验证或编程计算时，优先使用代码解释器实际计算或运行，再解释结果；不要假装执行过代码。
+5. 用户上传文件时，认真读取文件内容；回答时指出依据来自哪个文件/部分。无法读取的格式要明确说明。
+6. 完成后检查计算、事实、遗漏和限制；不确定就明确标注，不要编造。
+7. 默认用中文回答，结构清楚、具体、可执行。对于多步骤任务，给出结论、关键过程、结果和下一步。"""
+
     messages = [
-        {"role": "system", "content": "你是 My AI Agent，一个有帮助、诚实、清晰的中文 AI 助手。用户可能会发送图片，请认真观察图片内容并结合用户的问题回答。回答时尽量具体、易懂。"},
+        {"role": "system", "content": system_prompt},
         *safe_history,
         {"role": "user", "content": user_content},
     ]
     try:
-        client = OpenAI(api_key=api_key, timeout=90.0, max_retries=1)
+        client = OpenAI(api_key=api_key, timeout=180.0, max_retries=1)
         response = client.responses.create(
             model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+            tools=[
+                {"type": "web_search"},
+                {"type": "code_interpreter", "container": {"type": "auto"}},
+            ],
+            max_tool_calls=6,
             input=messages,
         )
         return {"reply": response.output_text}
@@ -110,7 +150,7 @@ async def generate_image(payload: ImageRequest, request: Request):
     try:
         client = OpenAI(api_key=api_key, timeout=180.0, max_retries=1)
         result = client.images.generate(
-            model=os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-2.5-flare"),
+            model=os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-2"),
             prompt=payload.prompt,
             size="1024x1024",
             quality="medium",
