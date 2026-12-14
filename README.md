@@ -3,8 +3,8 @@
 **让 AI 成为你的学习伙伴、创意助手和效率工具。**
 
 - **在线体验：** https://my-first-ai-agent-ij6b.onrender.com
-- **GitHub 仓库：** https://github.com/ddongshenglin-web/my-first-ai-agent
-
+- **GitHub 仓库：** 
+https://github.com/ddongshenglin-web/my-first-ai-agent
 ## 一、项目简介
 
 「灵机」是一款基于 Python、FastAPI 和 OpenAI API 开发的个人 AI 智能助手。项目采用前后端结合的方式，将大语言模型能力接入网页应用，让用户通过自然语言与 AI 交流。
